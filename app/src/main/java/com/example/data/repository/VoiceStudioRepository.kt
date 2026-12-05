@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.content.Context
+import com.example.audio.DeviceTts
 import com.example.audio.WavAudioHelper
 import com.example.data.ai.MasryAiService
 import com.example.data.local.AppDao
@@ -11,12 +12,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlinx.coroutines.CancellationException
 
 class VoiceStudioRepository(
     private val context: Context,
     private val dao: AppDao,
     private val aiService: MasryAiService = MasryAiService()
 ) {
+
+    /** Set after each synthesizeAndSaveClip: a short Arabic note when the phone voice was used instead. */
+    @Volatile
+    var lastFallbackNote: String? = null
+        private set
 
     val clonedVoices: Flow<List<ClonedVoiceEntity>> = dao.observeClonedVoices()
     val generatedClips: Flow<List<GeneratedClipEntity>> = dao.observeGeneratedClips()
@@ -49,7 +56,23 @@ class VoiceStudioRepository(
         pitch: Float,
         speed: Float
     ): GeneratedClipEntity = withContext(Dispatchers.IO) {
-        val wavBytes = aiService.synthesizeCairoSpeech(spokenText, voice)
+        lastFallbackNote = null
+        var usedDevice = false
+        val wavBytes = try {
+            aiService.synthesizeCairoSpeech(spokenText, voice)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val msg = (e.message ?: "") + " " + e.javaClass.simpleName
+            val quota = msg.contains("quota", true) || msg.contains("429") || msg.contains("RESOURCE_EXHAUSTED", true)
+            val deviceFile = DeviceTts.synthesizeToWav(context, spokenText, speed)
+            val bytes = deviceFile.readBytes()
+            runCatching { deviceFile.delete() }
+            usedDevice = true
+            lastFallbackNote = if (quota) "خلصت حصة أصوات كرتون النهاردة، بنستخدم صوت التليفون."
+            else "مقدرناش نوصل لأصوات كرتون (تأكد من النت)، بنستخدم صوت التليفون."
+            bytes
+        }
         val file = File(generatedDir, "clip_${System.currentTimeMillis()}.wav")
         file.writeBytes(wavBytes)
         val durationMs = WavAudioHelper.estimateWavDurationMs(wavBytes)
@@ -58,7 +81,7 @@ class VoiceStudioRepository(
             rawText = rawText,
             spokenText = spokenText,
             voiceId = voice.id,
-            voiceNameAr = voice.nameAr,
+            voiceNameAr = if (usedDevice) DeviceTts.LABEL else voice.nameAr,
             wavFilePath = file.absolutePath,
             durationMs = durationMs,
             pitch = pitch,
