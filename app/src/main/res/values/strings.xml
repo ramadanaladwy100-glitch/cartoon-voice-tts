@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name">صوت كرتون</string>
+    <string name="app_tagline">استوديو الدبلجة بالعامية المصرية القاهروية</string>
+
+    <string name="nav_studio">الاستوديو</string>
+    <string name="nav_voices">الأصوات</string>
+    <string name="nav_clone">استنساخ</string>
+    <string name="nav_library">المكتبة</string>
+
+    <string name="studio_editor_title">محرر النصوص القاهري الذكي</string>
+    <string name="studio_editor_placeholder">اكتب كلامك هنا بالعامية المصرية أو الفصحى وهنشكّلهولك وننطقه بصوت كرتوني...</string>
+    <string name="action_auto_diacritize">ضبط التشكيل تلقائياً</string>
+    <string name="action_to_cairo_slang">تحويل للعامية المصرية</string>
+    <string name="action_undo_text">تراجع</string>
+    <string name="action_clear_text">مسح</string>
+    <string name="label_acting_tags">إضافة تعبيرات كرتونية (ضحك وحماس)</string>
+    <string name="action_generate_speech">انطق الصوت الكرتوني</string>
+    <string name="action_generating">جاري التوليد الصوتي...</string>
+    <string name="action_diacritizing">جاري ضبط التشكيل...</string>
+    <string name="label_pitch">طبقة الصوت</string>
+    <string name="label_speed">سرعة الكلام</string>
+    <string name="label_active_voice">الشخصية المختارة</string>
+    <string name="action_change_voice">تغيير</string>
+
+    <string name="action_play_sample">اسمع عينة</string>
+    <string name="action_stop_sample">إيقاف</string>
+    <string name="action_select_voice">اختيار الصوت</string>
+    <string name="label_selected">مُختار</string>
+    <string name="action_share_audio">مشاركة الصوت</string>
+
+    <string name="clone_title">استوديو استنساخ الصوت</string>
+    <string name="clone_subtitle">سجّل بصوتك بالعامية المصرية لمدة 5–15 ثانية والذكاء الاصطناعي هيحلل بصمة صوتك ويستعمله في نطق أي نص</string>
+    <string name="clone_name_label">اسم الصوت المستنسخ</string>
+    <string name="clone_name_hint">مثال: صوتي أنا أو صوت أحمد</string>
+    <string name="clone_script_title">جملة مقترحة تقرأها بصوتك:</string>
+    <string name="clone_start_record">ابدأ التسجيل</string>
+    <string name="clone_stop_record">إيقاف التسجيل</string>
+    <string name="clone_analyze_save">تحليل واستنساخ الصوت</string>
+    <string name="clone_analyzing">جاري تحليل نبرة الصوت وبصمته...</string>
+    <string name="clone_permission_needed">نحتاج إذن الميكروفون لتسجيل عينة صوتك واستنساخها</string>
+    <string name="clone_grant_permission">السماح بالميكروفون</string>
+
+    <string name="library_title">مكتبة المقاطع الصوتية</string>
+    <string name="library_empty_title">مفيش مقاطع محفوظة لسه!</string>
+    <string name="library_empty_subtitle">اكتب أي جملة في الاستوديو واضغط انطق الصوت الكرتوني وهتلاقيها محفوظة هنا للمشاركة وإعادة التشغيل.</string>
+    <string name="action_open_in_editor">فتح في المحرر</string>
+    <string name="action_delete">حذف</string>
+</resources>

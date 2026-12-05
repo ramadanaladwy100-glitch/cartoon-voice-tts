@@ -1,0 +1,115 @@
+package com.example.data.repository
+
+import android.content.Context
+import com.example.audio.WavAudioHelper
+import com.example.data.ai.MasryAiService
+import com.example.data.local.AppDao
+import com.example.data.local.ClonedVoiceEntity
+import com.example.data.local.GeneratedClipEntity
+import com.example.domain.model.VoiceCharacter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import java.io.File
+
+class VoiceStudioRepository(
+    private val context: Context,
+    private val dao: AppDao,
+    private val aiService: MasryAiService = MasryAiService()
+) {
+
+    val clonedVoices: Flow<List<ClonedVoiceEntity>> = dao.observeClonedVoices()
+    val generatedClips: Flow<List<GeneratedClipEntity>> = dao.observeGeneratedClips()
+
+    private val generatedDir: File by lazy {
+        File(context.filesDir, "generated_audio").apply { mkdirs() }
+    }
+
+    private val samplesCacheDir: File by lazy {
+        File(context.cacheDir, "voice_samples").apply { mkdirs() }
+    }
+
+    private val clonedSamplesDir: File by lazy {
+        File(context.filesDir, "cloned_samples").apply { mkdirs() }
+    }
+
+    fun newClonedRecordingFile(): File =
+        File(clonedSamplesDir, "clone_sample_${System.currentTimeMillis()}.wav")
+
+    suspend fun autoDiacritizeCairo(text: String, includeActingTags: Boolean): String =
+        aiService.autoDiacritizeCairo(text, includeActingTags)
+
+    suspend fun convertToCairoDialect(text: String, includeActingTags: Boolean): String =
+        aiService.convertToCairoDialect(text, includeActingTags)
+
+    suspend fun synthesizeAndSaveClip(
+        rawText: String,
+        spokenText: String,
+        voice: VoiceCharacter,
+        pitch: Float,
+        speed: Float
+    ): GeneratedClipEntity = withContext(Dispatchers.IO) {
+        val wavBytes = aiService.synthesizeCairoSpeech(spokenText, voice)
+        val file = File(generatedDir, "clip_${System.currentTimeMillis()}.wav")
+        file.writeBytes(wavBytes)
+        val durationMs = WavAudioHelper.estimateWavDurationMs(wavBytes)
+
+        val entity = GeneratedClipEntity(
+            rawText = rawText,
+            spokenText = spokenText,
+            voiceId = voice.id,
+            voiceNameAr = voice.nameAr,
+            wavFilePath = file.absolutePath,
+            durationMs = durationMs,
+            pitch = pitch,
+            speed = speed
+        )
+        val insertedId = dao.insertGeneratedClip(entity)
+        entity.copy(id = insertedId)
+    }
+
+    suspend fun getOrCreateVoiceSampleFile(voice: VoiceCharacter): File = withContext(Dispatchers.IO) {
+        val cachedFile = File(samplesCacheDir, "sample_${voice.id}.wav")
+        if (cachedFile.exists() && cachedFile.length() > 44L) {
+            return@withContext cachedFile
+        }
+        val wavBytes = aiService.synthesizeCairoSpeech(voice.samplePhraseCairoAr, voice)
+        cachedFile.writeBytes(wavBytes)
+        cachedFile
+    }
+
+    suspend fun cloneVoiceFromRecording(
+        voiceNameAr: String,
+        recordedWavFile: File
+    ): ClonedVoiceEntity = withContext(Dispatchers.IO) {
+        val wavBytes = recordedWavFile.readBytes()
+        val analysis = aiService.analyzeVoiceForCloning(wavBytes)
+
+        // Invalidate any stale sample cache for cloned voice slots
+        val entity = ClonedVoiceEntity(
+            nameAr = voiceNameAr.trim(),
+            baseGeminiVoice = analysis.recommendedBaseVoice,
+            pitchFactor = analysis.estimatedPitchFactor,
+            speedFactor = analysis.estimatedSpeedFactor,
+            toneDescriptionAr = analysis.toneDescriptionAr,
+            audioProfilePrompt = analysis.audioProfilePrompt,
+            directorsNotesPrompt = analysis.directorsNotesPrompt,
+            sampleWavPath = recordedWavFile.absolutePath
+        )
+        val id = dao.insertClonedVoice(entity)
+        entity.copy(id = id)
+    }
+
+    suspend fun deleteClip(clip: GeneratedClipEntity) = withContext(Dispatchers.IO) {
+        runCatching { File(clip.wavFilePath).delete() }
+        dao.deleteGeneratedClip(clip.id)
+    }
+
+    suspend fun deleteClonedVoice(clonedVoiceId: Long, samplePath: String) = withContext(Dispatchers.IO) {
+        runCatching { File(samplePath).delete() }
+        File(samplesCacheDir, "sample_cloned_$clonedVoiceId.wav").let {
+            if (it.exists()) it.delete()
+        }
+        dao.deleteClonedVoice(clonedVoiceId)
+    }
+}
