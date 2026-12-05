@@ -58,8 +58,12 @@ class VoiceStudioRepository(
     ): GeneratedClipEntity = withContext(Dispatchers.IO) {
         lastFallbackNote = null
         var usedDevice = false
+        var usedBackupModel = false
         val wavBytes = try {
-            aiService.synthesizeCairoSpeech(spokenText, voice)
+            val r = aiService.synthesizeWithBackups(spokenText, voice)
+            usedBackupModel = r.usedBackup
+            if (r.usedBackup) lastFallbackNote = "حصة الموديل الأول خلصت، اتولّد الصوت بموديل كرتون بديل (قد يختلف الأداء شوية)."
+            r.wav
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -81,7 +85,7 @@ class VoiceStudioRepository(
             rawText = rawText,
             spokenText = spokenText,
             voiceId = voice.id,
-            voiceNameAr = if (usedDevice) DeviceTts.LABEL else voice.nameAr,
+            voiceNameAr = if (usedDevice) DeviceTts.LABEL else if (usedBackupModel) voice.nameAr + " (موديل بديل)" else voice.nameAr,
             wavFilePath = file.absolutePath,
             durationMs = durationMs,
             pitch = pitch,

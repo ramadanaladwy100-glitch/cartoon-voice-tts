@@ -290,20 +290,48 @@ class MasryAiService {
         )
     }
 
+    /** Models tried in order. The first keeps the character director prompt; the 3.8 ones read plain text. */
+    data class TtsAttempt(val model: String, val plainTranscript: Boolean, val timeoutMs: Long)
+
+    val ttsChain = listOf(
+        TtsAttempt("gemini-3.1-flash-tts-preview", false, TTS_TIMEOUT_MS),
+        TtsAttempt("gemini-3.8-flash-tts", true, 40_000L),
+        TtsAttempt("gemini-3.8-flash-lite-tts", true, 30_000L)
+    )
+
+    class TtsResult(val wav: ByteArray, val model: String, val usedBackup: Boolean)
+
+    /** Tries each cloud model in turn; throws the first error if all fail. */
+    suspend fun synthesizeWithBackups(textToSpeak: String, voice: VoiceCharacter): TtsResult {
+        var firstError: Throwable? = null
+        for ((i, attempt) in ttsChain.withIndex()) {
+            try {
+                val wav = synthesizeCairoSpeech(textToSpeak, voice, attempt)
+                return TtsResult(wav, attempt.model, i > 0)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                if (e is kotlinx.coroutines.TimeoutCancellationException) { if (firstError == null) firstError = e } else throw e
+            } catch (e: Exception) {
+                if (firstError == null) firstError = e
+            }
+        }
+        throw firstError ?: IllegalStateException("تعذّر توليد الصوت.")
+    }
+
     @OptIn(PublicPreviewAPI::class)
     suspend fun synthesizeCairoSpeech(
         textToSpeak: String,
-        voice: VoiceCharacter
+        voice: VoiceCharacter,
+        attempt: TtsAttempt = ttsChain.first()
     ): ByteArray = withContext(Dispatchers.IO) {
         val ttsModel = Firebase.ai.generativeModel(
-            modelName = "gemini-3.1-flash-tts-preview",
+            modelName = attempt.model,
             generationConfig = generationConfig {
                 responseModalities = listOf(ResponseModality.AUDIO)
                 speechConfig = SpeechConfig(Voice(voice.geminiVoiceName))
             }
         )
 
-        val directorPrompt = buildString {
+        val directorPrompt = if (attempt.plainTranscript) textToSpeak.trim() else buildString {
             appendLine("# AUDIO PROFILE:")
             appendLine("Character: ${voice.nameAr}")
             appendLine("Characteristics: ${voice.audioProfilePrompt}")
@@ -317,7 +345,7 @@ class MasryAiService {
             append(textToSpeak.trim())
         }
 
-        val response = withTimeout(TTS_TIMEOUT_MS) {
+        val response = withTimeout(attempt.timeoutMs) {
             ttsModel.generateContent(directorPrompt)
         }
 

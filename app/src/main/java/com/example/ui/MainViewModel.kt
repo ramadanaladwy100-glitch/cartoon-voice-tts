@@ -266,7 +266,7 @@ class MainViewModel(
                         isSynthesizing = false,
                         lastGeneratedClip = clip,
                         lastWaveformBars = bars,
-                        feedbackMessage = repository.lastFallbackNote?.let { n -> "$n (الصوت ده: ${com.example.audio.DeviceTts.LABEL})" } ?: "تم توليد الصوت بشخصية ${voice.nameAr}!"
+                        feedbackMessage = repository.lastFallbackNote?.let { n -> if (n.contains("التليفون")) "$n (الصوت ده: ${com.example.audio.DeviceTts.LABEL})" else n } ?: "تم توليد الصوت بشخصية ${voice.nameAr}!"
                     )
                 }
 
