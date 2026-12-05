@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/img_app_icon_fg"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- microphone capsule -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,20 a12,12 0 0 1 12,12 v20 a12,12 0 0 1 -24,0 v-20 a12,12 0 0 1 12,-12 z" />
+    <!-- grille lines -->
+    <path android:strokeColor="#0E1A35" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M46,34 h16 M46,41 h16 M46,48 h16" />
+    <!-- holder -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M32,50 v2 a22,22 0 0 0 44,0 v-2" />
+    <!-- stand -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M54,74 v12 M44,86 h20" />
+    <!-- sound waves -->
+    <path android:strokeColor="#38BDF8" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:pathData="M20,38 q-6,14 0,28 M11,32 q-11,20 0,40" />
+    <path android:strokeColor="#38BDF8" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:pathData="M88,38 q6,14 0,28 M97,32 q11,20 0,40" />
+</vector>
